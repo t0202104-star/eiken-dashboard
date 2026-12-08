@@ -1072,8 +1072,11 @@ function render(){
 }
 function renderMain(){
   const t=TABS.find(x=>x[0]===S.tab)||TABS[0]; const m=$('#main'); if(!m) return;
+  const ck=m.querySelector('.chk'), keep=ck?ck.scrollTop:null, wy=window.scrollY;
   try{ m.innerHTML=t[2]() }catch(e){ m.innerHTML=`<div class="warn">表示中にエラーが起きました：${esc(e.message)}</div>`; console.error(e) }
   if(S.tab==='sheets') fitPreview();
+  if(keep!=null){ const c2=m.querySelector('.chk'); if(c2) c2.scrollTop=keep }
+  if(Math.abs(window.scrollY-wy)>1) window.scrollTo(0,wy);
 }
 
 /* ================= イベント ================= */
