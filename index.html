@@ -421,8 +421,8 @@ function rebuild(){
     const row={sid:st.key,id:st.id,year:s.y,n:s.n,order,grade:st.grade-(S.curYear-s.y),cls:same?st.cls:'',no:same?st.no:'',course:st.course,
       level:s.level,s1:s.s1,s2:s.s2,got:s.got,status:statusOf(s.level,s.s1,s.s2,s.got),
       R:s.sc.R??null,L:s.sc.L??null,W:s.sc.W??null,S:s.sc.S??null,t3:s.sc.t3??null,t4:s.sc.t4??null,cef:s.sc.cef||null,cs:[s.sc.cR,s.sc.cL,s.sc.cW,s.sc.cS].map(v=>v||'–').join('/'),b1:s.sc.b1||null,b2:s.sc.b2||null,name:o.name};
-    if(row.t3==null&&row.R!=null&&row.L!=null&&row.W!=null) row.t3=row.R+row.L+row.W;
-    if(row.S==null||!row.t4) row.t4=(row.S!=null&&row.t3!=null)?row.t3+row.S:null;
+    if(row.R!=null&&row.L!=null&&row.W!=null) row.t3=row.R+row.L+row.W;
+    if(row.S==null) row.t4=null; else if(row.t3!=null) row.t4=row.t3+row.S;
     if(old&&!same){ if(old.cls) {row.cls=old.cls;row.no=old.no} if(old.grade!=null) row.grade=old.grade; if(old.course) row.course=old.course }
     map.set(k,row); return row;
   };
@@ -858,6 +858,7 @@ function daimonStudent(s){
 
 /* ================= 個票（パフォーマンスシート） ================= */
 const BAND_ROWS=[['2300','2300～','(B2)'],['1950','1950～','(B1)'],['1700','1700～','(A2)'],['1400','1400～','(A1)']];
+const PASS_S={'1級':602,'準1級':512,'2級':460,'準2級プラス':427,'準2級':406,'3級':353,'4級':324,'5級':266}; // 英検CSE 二次（Speaking）合格基準スコア
 function sheetCalc(s,order){
   const cur=s.rows.find(r=>r.order===order); if(!cur) return null;
   const prevs=s.rows.filter(r=>r.order<order&&SKILLS.some(([k])=>r[k]!=null)), prev=prevs[prevs.length-1]||null;
@@ -874,7 +875,7 @@ function sheetCalc(s,order){
   });
   const ups=sk.filter(x=>x.diff>0).sort((a,b)=>b.stars-a.stars||b.diff-a.diff), best=ups[0];
   const comment=best&&best.stars>=2?`あなたの${best.name}力のＵＰは目覚ましい！よく頑張りました！`:best?`${best.name}が伸びています。この調子で次もスコアアップを目指そう！`:'次回はスコアアップを目指して、一緒に頑張ろう！';
-  let est=cur.t4,est3=false; if(est==null){ const t3=cur.t3??((cur.R!=null&&cur.L!=null&&cur.W!=null)?cur.R+cur.L+cur.W:null); if(t3!=null&&school.S!=null){ est=t3+Math.round(school.S); est3=true } }
+  let est=cur.t4,est3=false; if(est==null){ const t3=cur.t3??((cur.R!=null&&cur.L!=null&&cur.W!=null)?cur.R+cur.L+cur.W:null); if(t3!=null&&PASS_S[cur.level]!=null){ est=t3+PASS_S[cur.level]; est3=true } }
   const band=est==null?null:est>=2300?'2300':est>=1950?'1950':est>=1700?'1700':est>=1400?'1400':null;
   const cmp=sk.map(x=>({k:x.k,name:x.name,max:mx,school:school[x.k],now:x.now,diff:x.now!=null&&school[x.k]!=null?x.now-school[x.k]:null}));
   const crownK=(cmp.filter(c=>c.diff!=null&&c.diff>0).sort((a,b)=>b.diff-a.diff)[0]||{}).k;
@@ -924,7 +925,7 @@ function sheetHTML(s,order,o={}){
     return `<g transform="translate(0,${y})"><circle cx="8" cy="10" r="6.5" fill="${SK_HEX[x.k]}"/><text x="20" y="15" font-size="14" font-weight="700" fill="#1f2745">${x.name}${x.k===c.crownK?' ★':''}</text>
       <rect x="${bx}" y="4" width="${BW}" height="14" rx="7" fill="#e8ecf4"/>${w?`<rect x="${bx}" y="4" width="${w}" height="14" rx="7" fill="${SK_HEX[x.k]}"/>`:''}${ax!=null?`<rect x="${ax-1.5}" y="0" width="3" height="22" rx="1.5" fill="#1f2745"/>`:''}
       <text x="${bx+BW+16}" y="16" font-size="14" font-weight="800" fill="#1f2745">${x.now??'―'}</text><text x="${bx+BW+66}" y="16" font-size="12.5" fill="#6b7287">平均 ${x.school!=null?Math.round(x.school):'―'}</text><text x="${bx+BW+138}" y="16" font-size="14" font-weight="800" fill="${dc}">${diff==null?'':(diff>=0?'+':'')+diff}</text></g>` }).join('');
-  const estBox=c.est!=null?`<div style="font-size:12px;color:#6b7287">${c.est3?'あなたの想定4技能スコア':'あなたの4技能スコア（Speaking受験あり）'}</div><div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:40px;font-weight:800;letter-spacing:-.02em">${c.est}</span><span style="background:#33406f;color:#fff;border-radius:999px;padding:1px 14px;font-weight:800;font-size:16px">${cefrOf(c.est)}</span></div>${c.est3?`<div style="font-size:11px;color:#6b7287">3技能の合計に、${esc(S.set.school)}の同じ級のSpeaking平均を足して計算した想定値です</div>`:''}`:'<div style="font-size:12.5px;color:#6b7287">3技能の記録がそろうと、想定スコアと目標大学の目安が表示されます。</div>';
+  const estBox=c.est!=null?`<div style="font-size:12px;color:#6b7287">${c.est3?'あなたの想定4技能スコア':'あなたの4技能スコア（Speaking受験あり）'}</div><div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:40px;font-weight:800;letter-spacing:-.02em">${c.est}</span><span style="background:#33406f;color:#fff;border-radius:999px;padding:1px 14px;font-weight:800;font-size:16px">${cefrOf(c.est)}</span></div>${c.est3?`<div style="font-size:11px;color:#6b7287">3技能の合計に、${c.cur.level}の二次（Speaking）合格基準スコア${PASS_S[c.cur.level]}点を足して計算した想定値です</div>`:''}`:'<div style="font-size:12.5px;color:#6b7287">3技能の記録がそろうと、想定スコアと目標大学の目安が表示されます。</div>';
   return `<div class="sheet">
    <div class="ab" style="left:0;top:0;width:1300px;height:104px;background:linear-gradient(100deg,#232a4d,#37437a);border-radius:0 0 34px 34px;box-shadow:0 5px 0 #d3d9e8"></div>
    <div class="ab" style="left:40px;top:110px;width:1220px;height:8px;display:flex;gap:10px">${['R','L','W','S'].map(k=>`<div style="flex:1;background:${SK_HEX[k]};border-radius:6px"></div>`).join('')}</div>
