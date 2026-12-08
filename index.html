@@ -909,7 +909,7 @@ function bandHTML(k,a,b,c){
 function sheetHTML(s,order,o={}){
   const c=sheetCalc(s,order); if(!c) return '';
   const nameOn=o.name!==false, st=s, mx=c.mx, R=S.set.stars.RLS, W=S.set.stars.W, TINT={R:'#eaf2fd',L:'#fdeee6',W:'#e5f6ef',S:'#eeecfb'};
-  const idl=st.active?`${st.grade}年 ${st.cls}組 ${st.no}番`:'';
+  const gy=st.grade<=0?st.grade+3:st.grade, idl=st.active?`${gy}年 ${st.cls}組 ${st.no}番`:'';
   const prevLab=c.prev?sLabel(c.prev.order)+'との比較':'';
   const cards=c.sk.map((x,i)=>{
     const chip=x.diff==null?(x.now!=null?'<div class="chip fi">はじめて</div>':''):x.diff>0?`<div class="chip up">▲ +${x.diff}</div>`:x.diff<0?`<div class="chip dn">▼ ${x.diff}</div>`:'<div class="chip fl">± 0</div>';
@@ -925,7 +925,6 @@ function sheetHTML(s,order,o={}){
       <rect x="${bx}" y="4" width="${BW}" height="14" rx="7" fill="#e8ecf4"/>${w?`<rect x="${bx}" y="4" width="${w}" height="14" rx="7" fill="${SK_HEX[x.k]}"/>`:''}${ax!=null?`<rect x="${ax-1.5}" y="0" width="3" height="22" rx="1.5" fill="#1f2745"/>`:''}
       <text x="${bx+BW+16}" y="16" font-size="14" font-weight="800" fill="#1f2745">${x.now??'―'}</text><text x="${bx+BW+66}" y="16" font-size="12.5" fill="#6b7287">平均 ${x.school!=null?Math.round(x.school):'―'}</text><text x="${bx+BW+138}" y="16" font-size="14" font-weight="800" fill="${dc}">${diff==null?'':(diff>=0?'+':'')+diff}</text></g>` }).join('');
   const estBox=c.est!=null?`<div style="font-size:12px;color:#6b7287">${c.est3?'あなたの想定4技能スコア':'あなたの4技能スコア（Speaking受験あり）'}</div><div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:40px;font-weight:800;letter-spacing:-.02em">${c.est}</span><span style="background:#33406f;color:#fff;border-radius:999px;padding:1px 14px;font-weight:800;font-size:16px">${cefrOf(c.est)}</span></div>${c.est3?`<div style="font-size:11px;color:#6b7287">3技能の合計に、${esc(S.set.school)}の同じ級のSpeaking平均を足して計算した想定値です</div>`:''}`:'<div style="font-size:12.5px;color:#6b7287">3技能の記録がそろうと、想定スコアと目標大学の目安が表示されます。</div>';
-  const qr=S.qr?`<div class="ab" style="right:16px;bottom:14px;text-align:center;font-size:10.5px;color:#6b7287"><img src="${S.qr}" style="width:86px;height:86px;object-fit:contain;display:block"><span>詳細はこちら</span></div>`:'';
   return `<div class="sheet">
    <div class="ab" style="left:0;top:0;width:1300px;height:104px;background:linear-gradient(100deg,#232a4d,#37437a);border-radius:0 0 34px 34px;box-shadow:0 5px 0 #d3d9e8"></div>
    <div class="ab" style="left:40px;top:110px;width:1220px;height:8px;display:flex;gap:10px">${['R','L','W','S'].map(k=>`<div style="flex:1;background:${SK_HEX[k]};border-radius:6px"></div>`).join('')}</div>
@@ -942,9 +941,10 @@ function sheetHTML(s,order,o={}){
      <svg class="ab" style="left:18px;top:42px" width="744" height="126" viewBox="0 0 744 126">${bars}</svg></div>
    <div class="card" style="left:840px;top:124px;width:420px;height:766px;background:#fff">
      <div class="ttl ab" style="left:18px;top:14px">TARGET　目標となる大学</div>
-     <div class="ab" style="left:18px;top:42px;width:384px;font-size:11px;line-height:1.5;color:#6b7287">昨年の大学入試で対象となった大学の一覧です。入試方式によって基準スコアが異なるため、あくまで参考値としてください。</div>
-     <div class="ab" style="left:18px;top:88px;width:384px;background:#f5f7fb;border-radius:12px;padding:10px 14px">${estBox}</div>
-     <div class="ab" style="left:18px;top:${c.est3?236:216}px;width:384px;display:flex;flex-direction:column;gap:9px">${BAND_ROWS.map(([k,a,b])=>bandHTML(k,a,b,c)).join('')}</div>${qr}</div>
+     <div class="ab" style="left:18px;top:44px;width:${S.qr?268:384}px;font-size:11.5px;line-height:1.55;color:#4b5268">このターゲット一覧は、2026年度入試で英検を活用できる大学の一部です。推薦入試や一般入試など入試方式によって基準スコアが異なります。あくまで参考値とするようにしてください。${S.qr?'詳細はこちらのQRコードで確認してみましょう。':''}</div>
+     ${S.qr?`<div class="ab" style="right:18px;top:40px;width:96px;height:96px;background:#fff;border:2px solid #d9deea;border-radius:12px;padding:4px"><img src="${S.qr}" style="width:100%;height:100%;object-fit:contain;display:block"></div>`:''}
+     <div class="ab" style="left:18px;top:146px;width:384px;background:#f5f7fb;border-radius:12px;padding:10px 14px">${estBox}</div>
+     <div class="ab" style="left:18px;top:${c.est3?290:270}px;width:384px;display:flex;flex-direction:column;gap:9px">${BAND_ROWS.map(([k,a,b])=>bandHTML(k,a,b,c)).join('')}</div></div>
    <div class="ab" style="left:40px;top:901px;font-size:11px;letter-spacing:.12em;color:#6b7287">${esc(S.set.footer)}</div>
   </div>`;
 }
